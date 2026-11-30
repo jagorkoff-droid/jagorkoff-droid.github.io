@@ -19,6 +19,7 @@
 - [Set Interval](set-interval)
 - [Walker](walker)
 - [Fireworks](fireworks)
+- [Ball](ball)
 
 ## Projects
 - [Interactive Scene](scene)
