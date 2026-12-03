@@ -20,6 +20,7 @@
 - [Walker](walker)
 - [Fireworks](fireworks)
 - [Ball](ball)
+- [Connected Nodes](nodes)
 
 ## Projects
 - [Interactive Scene](scene)
