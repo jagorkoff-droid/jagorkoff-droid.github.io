@@ -21,6 +21,7 @@
 - [Fireworks](fireworks)
 - [Ball](ball)
 - [Connected Nodes](nodes)
+- [Inheritance](inheritance)
 
 ## Projects
 - [Interactive Scene](scene)
