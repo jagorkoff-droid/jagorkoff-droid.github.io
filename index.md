@@ -27,3 +27,6 @@
 - [Interactive Scene](scene)
 - [Arrays and Object Notation](mountain-racer)
 - [Grid-Based Game](battleship)
+
+## Random Stuff (Not in Class)
+- [Sierpinksi Triangle (Hopefully)](sierpinksi)
