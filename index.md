@@ -27,6 +27,7 @@
 - [Interactive Scene](scene)
 - [Arrays and Object Notation](mountain-racer)
 - [Grid-Based Game](battleship)
+- [Capstone Project Login Page Attempt](login)
 
 ## Random Stuff (Not in Class)
 - [Sierpinksi Triangle (Hopefully)](sierpinksi)
