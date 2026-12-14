@@ -13,37 +13,51 @@ let subtitleFont;
 let usernameInput;
 let passwordInput;
 
+let currentUsernamme;
+
 let loginButton;
 let signUpButton;
 let statusElement;
+let requirementsElement;
 let loginPanel;
 
 let currentScreen = "intro";
 
+// Tracks whether user is logging in or creating an account
 let isSignUp = false;
 
+// Prevents multiple login requests being sent at once
 let isLoading = false;
+
+// Stores status message and the colour to be displayed
 let statusMessage = "";
 let statusMessageColor = "#ffffff";
 
+// Link to tge authentication server
 const SERVER_URL = "http://192.168.0.250:3001";
 
 async function setup() {
   createCanvas(windowWidth, windowHeight);
   noStroke();
 
+  // Loads intro video and hides the default HTML video element
   introVideo = createVideo("initial-cutscene.mp4");
   introVideo.hide();
 
+  // GUI background image
   loginImage = await loadImage("login-page-image.png");
 
+  // Loads custom fonts
   titleFont = await loadFont("rajdhani.bold.ttf");
   subtitleFont = await loadFont("rajdhani.medium.ttf");
 
+  // Adds an event listener to listen for the video to finish
+  // Changes to the login screen once the event (video ending) occurs
   introVideo.elt.addEventListener("ended", () => {
     currentScreen = "login";
   });
 
+  // Creates the username field, password field, buttons, and panel
   createLoginParameters();
 }
 
@@ -59,34 +73,30 @@ function displayScreens() {
     displayLoginPage();
   }
   else if (currentScreen === "success") {
-    background(0);
-
-    textFont(titleFont);
-    textSize(60);
-    textAlign(CENTER, CENTER);
-    fill(255);
-
-    text("Login Succesful", width / 2, height / 2);
-
-    textAlign(LEFT, BASELINE);
+    displaySuccessScreen();
   }
 }
 
 
 function displayInitialCutscene() {
+  // Displays the video across entire canvas
   image(introVideo, 0, 0, width, height);
+  // Plays the intro video
   introVideo.play();
 }
 
 function displayLoginPage() {
+  // Graduall decreases background overlay opacity, also prevents it from becoming negativr
   loginImageOpacity -= 20;
   loginImageOpacity = max(loginImageOpacity, 0);
 
+  // Login background image
   image(loginImage, 0, 0, width, height);
 
   fill(0, 0, 0, loginImageOpacity);
   rect(0, 0, width, height);
 
+  // Loads custom fonts
   textFont(titleFont);
   textSize(200);
   textStyle(BOLD);
@@ -101,8 +111,10 @@ function displayLoginPage() {
   showLoginParameters();
 }
 
+// Creates login inputs and buttons
 function createLoginParameters() {
   // Main panel
+  // Creates HTML div container element to hold other elements
   loginPanel = createDiv();
   loginPanel.style("width", "380px");
   loginPanel.style("padding", "35px");
@@ -112,18 +124,52 @@ function createLoginParameters() {
   loginPanel.style("box-sizing", "border-box");
 
   // Username
+  // Creates an HTML text input field
   usernameInput = createInput("");
+  // Placeholder text
   usernameInput.attribute("placeholder", "Username");
+  // Places username field into loginPanel div
   usernameInput.parent(loginPanel);
 
   // Password
-  passwordInput = createInput("");
+  // Browser hides actual characters when password type is used
+  passwordInput = createInput("", "password");
   passwordInput.attribute("placeholder", "Password");
   passwordInput.parent(loginPanel);
 
+  // Account requirements
+  requirementsElement = createDiv();
+  requirementsElement.parent(loginPanel);
+
+  // Adds HTML content inside the div
+  // Creates a list inside
+  requirementsElement.html(`
+    <div style="color: #ff7873; font-weight: bold: margin-bottom: 8px;">
+      Account Requirements:
+    </div>
+
+    <ul style="padding-left: 20px; margin: 0;">
+      <li>Username: 3 - 20 characters</li>
+      <li>Password: 3 - 128 characters</li>
+      <li>Username must be unique</li>
+    </ul>
+  `);
+
+  requirementsElement.style("color", "#bbbbbb");
+  requirementsElement.style("font-family", "arial");
+  requirementsElement.style("font-size", "12px");
+  requirementsElement.style("letter-spacing", "1px");
+  requirementsElement.style("line-height", "22px");
+  requirementsElement.style("margin-bottom", "18px");
+
+  // Hides requirements until the user choses to sign up
+  requirementsElement.hide();
+
   // Status message
+  // Empty HTML paragraph for errors and success messages to be displayed
   statusElement = createP("");
   statusElement.parent(loginPanel);
+  // HTML ID for identification
   statusElement.id("status-message");
 
   statusElement.style("width", "100%");
@@ -153,8 +199,10 @@ function createLoginParameters() {
   }
 
   // Login button
+  // Creates a button with text
   loginButton = createButton("Login");
   loginButton.parent(loginPanel);
+  // Runs authenticateUser() when button is clicked
   loginButton.mousePressed(authenticateUser);
 
   loginButton.style("width", "100%");
@@ -183,6 +231,7 @@ function createLoginParameters() {
   signUpButton.style("letter-spacing", "2px");
   signUpButton.style("cursor", "pointer");
 
+  // Hover colours
   signUpButton.mouseOver(() => {
     signUpButton.style("background", "rgba(255, 110, 40, 0.15)");
   });
@@ -190,16 +239,20 @@ function createLoginParameters() {
     signUpButton.style("background", "transparent");
   });
 
+  // Switch between login and sign up
   signUpButton.mousePressed(() => {
     if (!isSignUp) {
       isSignUp = true;
+      requirementsElement.show();
   
+      // Changes button labels
       loginButton.html("Sign Up");
       signUpButton.html("Back");
     }
     else {
       if (isSignUp) {
         isSignUp = false;
+        requirementsElement.hide();
 
         loginButton.html("Login");
         signUpButton.html("No Account? Sign Up");
@@ -208,97 +261,153 @@ function createLoginParameters() {
 
   });
 
+  // Hides entire panel and all children when it is first instantiated
   loginPanel.hide();
 }
 
+// Show login panel
 function showLoginParameters() {
+  // Positions panel
   loginPanel.position(width / 10, height / 3 + 50);
+  // Makes it visible
   loginPanel.show();
 }
 
 async function authenticateUser() {
+  // Stops another request from being sent if one is running already
   if (isLoading) {
     return;
   }
 
+  // Gets the value of each field, trims the spaces from the beggining and end of the username
   const username = usernameInput.value().trim();
   const password = passwordInput.value();
 
+  // Checks for empty fields
   if (!username || !password) {
-    statusMessage = "Please Enter Your Username and Password";
+    // Error message
+    statusMessage = "Please Enter Your Username And Password";
     statusMessageColor = "#ff5555";
+    // Upadtes visible message
     updateStatusMessage();
     return;
   }
 
+  // Start loading
   isLoading = true;
   statusMessage = "Connecting...";
   statusMessageColor = "#ffffff";
   updateStatusMessage();
 
   loginButton.html("Please Wait...");
+  // Disables button to prevent repeated clicks
   loginButton.attribute("disabled", "");
 
+  // Send server request
   try {
+    // Choses which server route to use
     const endpoint = isSignUp ? "/api/signup" : "/api/login";
 
+    // fetch() sends a request fro mthe browser to the server
     const response = await fetch(SERVER_URL + endpoint, {
+      // POST sends information to the server
       method: "POST",
+      // Headers describe the type of information being sent
       headers: { "Content-Type": "application/json"},
+      // Converts into JSON text so the server can read them
       body: JSON.stringify({
         username: username,
         password: password,
       })
     });
 
+    // Reads the server's JSON response body and parses the text into a JS object
     const result = await response.json();
 
+    // Check server response
+    // Checks if the server says successful authentication
     if (result.success) {
+      // Signup success
       if (isSignUp) {
         statusMessage = "Sign Up Successful";
         statusMessageColor = "#55ff88";
         updateStatusMessage();
 
+        // Clear fields
         usernameInput.value("");
         passwordInput.value("");
 
+        // Switches back to login mode
         isSignUp = false;
+
+        // Restores button labels
         loginButton.html("Login");
         signUpButton.html("No Account? Sign Up");
       }
+      // Login success
       else {
         statusMessage = "Login Successful";
         statusMessageColor = "#55ff88";
         updateStatusMessage();
         loginPanel.hide();
 
-        // Temporary success screen
+        currentUsernamme = username;
+
+        // Success screen
         currentScreen = "success";
       }
     }
+    // If the server rejects the request
     else {
+      // Display server error message
       statusMessage = result.message;
       statusMessageColor = "#ff5555";
       updateStatusMessage();
     }
   }
+  // Connection errors
   catch (error) {
+    // Prints the proper error in console
     console.error("Authentication Error:", error);
 
+    // Error message on the login page
     statusMessage = "Unable To Connect To Server";
     statusMessageColor = "#ff5555";
     updateStatusMessage();
   }
 
-  isLoading = false;
-  loginButton.removeAttribute("disabled");
-
-  if (currentScreen !== "success") {
-    loginButton.html(isSignUp ? "Sign Up" : "Login");
+  // Always runs after try/catch
+  finally {
+    // Finished loading
+  
+    // Allows another request
+    isLoading = false;
+    // Re-enables the login button
+    loginButton.removeAttribute("disabled");
+  
+    // Restore correct button text if not logged in
+    if (currentScreen !== "success") {
+      loginButton.html(isSignUp ? "Sign Up" : "Login");
+    }
   }
 }
 
+// Update the status message
 function updateStatusMessage() {
+  // Change content inside the paragraph with .html()
   statusElement.html(statusMessage);
   statusElement.style("color", statusMessageColor);
+}
+
+function displaySuccessScreen() {
+  background(0);
+
+  textFont(titleFont);
+  textSize(60);
+  textAlign(CENTER, CENTER);
+  fill(255);
+
+  text("Welcome " + currentUsernamme + "!", width / 2, height / 2);
+
+  textAlign(LEFT, BASELINE);
 }
